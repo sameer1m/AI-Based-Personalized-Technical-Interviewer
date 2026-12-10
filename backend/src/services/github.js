@@ -10,7 +10,9 @@ class GitHubService {
   }
 
   getHeaders(token = null) {
-    const effectiveToken = token || process.env.GITHUB_TOKEN || '';
+    const userToken = typeof token === 'string' ? token.trim() : '';
+    const envToken = typeof process.env.GITHUB_TOKEN === 'string' ? process.env.GITHUB_TOKEN.trim() : '';
+    const effectiveToken = userToken || envToken;
     const headers = {
       'Accept': 'application/vnd.github.v3+json',
       'User-Agent': 'AI-Interviewer-App'
@@ -19,6 +21,20 @@ class GitHubService {
       headers['Authorization'] = `token ${effectiveToken}`;
     }
     return headers;
+  }
+
+  _sanitizeGitHubError(error, fallbackMessage) {
+    const status = error?.response?.status;
+    if (status === 404) {
+      return new Error('GitHub user or repository not found');
+    }
+    if (status === 403) {
+      return new Error('GitHub API rate limit exceeded. Try again later or provide a personal access token.');
+    }
+    if (status === 401) {
+      return new Error('GitHub authentication failed. Check the provided GitHub token.');
+    }
+    return new Error(error?.response?.data?.message || error?.message || fallbackMessage);
   }
 
   async getUserProfile(username, token = null) {
@@ -42,10 +58,7 @@ class GitHubService {
       if (error.response?.status === 404) {
         throw new Error('GitHub user not found');
       }
-      if (error.response?.status === 403) {
-        throw new Error('GitHub API rate limit exceeded. Try again later or provide a personal access token.');
-      }
-      throw error;
+      throw this._sanitizeGitHubError(error, 'Failed to fetch GitHub user profile');
     }
   }
 
@@ -64,10 +77,7 @@ class GitHubService {
       if (error.response?.status === 404) {
         throw new Error('GitHub user not found');
       }
-      if (error.response?.status === 403) {
-        throw new Error('GitHub API rate limit exceeded. Try again later or provide a personal access token.');
-      }
-      throw error;
+      throw this._sanitizeGitHubError(error, 'Failed to fetch GitHub repositories');
     }
   }
 
@@ -93,8 +103,12 @@ class GitHubService {
 
     let repoMeta = baseRepoData;
     if (!repoMeta) {
-      const repoResponse = await axios.get(`${this.baseUrl}/repos/${encodedOwner}/${encodedRepo}`, { headers });
-      repoMeta = repoResponse.data;
+      try {
+        const repoResponse = await axios.get(`${this.baseUrl}/repos/${encodedOwner}/${encodedRepo}`, { headers });
+        repoMeta = repoResponse.data;
+      } catch (error) {
+        throw this._sanitizeGitHubError(error, 'Failed to fetch repository details');
+      }
     }
 
     const [readmeRes, languagesRes, contentsRes, commitsRes] = await Promise.allSettled([

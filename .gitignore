@@ -11,9 +11,10 @@ node_modules/
 frontend/dist/
 backend/dist/
 
-# Local SQLite database & user uploads
+# Local SQLite database, migration backups & user uploads
 backend/prisma/*.db
 backend/prisma/*.db-journal
+backend/prisma/migrations_sqlite_backup/
 uploads/
 backend/uploads/
 

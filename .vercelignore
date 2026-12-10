@@ -1,0 +1,26 @@
+# Dependencies & build outputs
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+frontend/dist/
+backend/dist/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+*.local
+
+# Local SQLite database, migration backups & uploads
+backend/prisma/*.db
+backend/prisma/*.db-journal
+backend/prisma/migrations_sqlite_backup/
+uploads/
+backend/uploads/
+
+# Logs & scratch artifacts
+.claude/
+*.log
+coverage/

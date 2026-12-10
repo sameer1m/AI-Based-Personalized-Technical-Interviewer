@@ -1,6 +1,7 @@
 const fs = require('fs');
 const pdf = require('pdf-parse');
 const mammoth = require('mammoth');
+const { stripNullBytes } = require('../utils/sanitize');
 let pdf2json = null;
 try {
   pdf2json = require('pdf2json');
@@ -20,7 +21,7 @@ async function extractTextFromPDF(filePath) {
     try {
       const data = await pdf(new Uint8Array(dataBuffer));
       if (data.text && data.text.trim().length > 0) {
-        return data.text || '';
+        return stripNullBytes(data.text || '');
       }
     } catch (e) {
       console.warn('pdf-parse failed:', e.message);
@@ -52,7 +53,7 @@ async function extractTextFromPDF(filePath) {
           }
         }
         if (text.trim().length > 0) {
-          return text;
+          return stripNullBytes(text);
         }
       } catch (e) {
         console.warn('pdf2json failed:', e.message);
@@ -74,7 +75,7 @@ async function extractTextFromPDF(filePath) {
 async function extractTextFromDocx(filePath) {
   try {
     const result = await mammoth.extractRawText({ path: filePath });
-    return result.value || '';
+    return stripNullBytes(result.value || '');
   } catch (error) {
     console.error('DOCX extraction error:', error.message);
     throw new Error('Failed to extract text from DOCX');

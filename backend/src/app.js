@@ -17,26 +17,69 @@ const PORT = process.env.PORT || 5000;
 // Required behind Vercel / reverse proxies for rate limiting & IP resolution
 app.set('trust proxy', 1);
 
-const allowedOrigins = new Set(
-  [
-    process.env.FRONTEND_URL,
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
-    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : null,
-    'http://localhost:5173',
-    'http://localhost:5174'
-  ].filter(Boolean)
-);
+function normalizeOrigin(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (!trimmed) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    return new URL(withScheme).origin.toLowerCase();
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildAllowedOrigins() {
+  const configuredFrontendOrigins = (process.env.FRONTEND_URL || '')
+    .split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+  const origins = [
+    ...configuredFrontendOrigins,
+    normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+    normalizeOrigin(process.env.VERCEL_URL),
+    normalizeOrigin(process.env.VERCEL_BRANCH_URL)
+  ];
+
+  // Allow local frontend dev servers outside Vercel production
+  if (!process.env.VERCEL && process.env.NODE_ENV !== 'production') {
+    origins.push('http://localhost:5173', 'http://localhost:5174');
+  }
+
+  return new Set(origins.filter(Boolean));
+}
+
+function getRequestOrigin(req) {
+  const hostHeader = req.headers['x-forwarded-host'] || req.headers.host;
+  if (!hostHeader || typeof hostHeader !== 'string') return null;
+  const host = hostHeader.split(',')[0].trim();
+  if (!host) return null;
+  const protoHeader = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const proto = String(protoHeader).split(',')[0].trim().toLowerCase() || 'https';
+  return normalizeOrigin(`${proto}://${host}`);
+}
+
+const allowedOrigins = buildAllowedOrigins();
 
 // Middleware
 app.use(helmet());
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.has(origin) || /\.vercel\.app$/i.test(origin)) {
-      return callback(null, true);
-    }
-    return callback(null, false);
-  },
-  credentials: true
+app.use(cors((req, callback) => {
+  const rawOrigin = req.headers.origin;
+  if (!rawOrigin) {
+    return callback(null, { origin: true, credentials: true });
+  }
+
+  const normalizedOrigin = normalizeOrigin(rawOrigin);
+  const requestOrigin = getRequestOrigin(req);
+  const isSameOrigin = Boolean(normalizedOrigin && requestOrigin && normalizedOrigin === requestOrigin);
+  const isTrustedOrigin = Boolean(normalizedOrigin && (allowedOrigins.has(normalizedOrigin) || isSameOrigin));
+
+  if (isTrustedOrigin) {
+    return callback(null, { origin: normalizedOrigin, credentials: true });
+  }
+
+  return callback(null, { origin: false, credentials: false });
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));

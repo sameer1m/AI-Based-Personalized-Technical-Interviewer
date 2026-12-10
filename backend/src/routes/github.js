@@ -2,6 +2,7 @@ const express = require('express');
 const authenticate = require('../middleware/auth');
 const githubService = require('../services/github');
 const prisma = require('../config/prisma');
+const { sanitizeForPostgres } = require('../utils/sanitize');
 
 const router = express.Router();
 
@@ -17,7 +18,8 @@ router.post('/connect', authenticate, async (req, res, next) => {
     const cleanUsername = username.trim();
     const requestToken = token && typeof token === 'string' && token.trim() ? token.trim() : null;
 
-    const analysis = await githubService.analyzeUser(cleanUsername, requestToken);
+    const rawAnalysis = await githubService.analyzeUser(cleanUsername, requestToken);
+    const analysis = sanitizeForPostgres(rawAnalysis);
 
     await prisma.gitHubProfile.upsert({
       where: { userId: req.userId },

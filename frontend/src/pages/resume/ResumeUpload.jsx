@@ -8,6 +8,9 @@ import { Label } from '../../components/ui/label.jsx';
 import { FileText, Upload, Check, X, Save, Plus, Trash2, Loader2 } from 'lucide-react';
 import axios from 'axios';
 
+const MAX_RESUME_SIZE_MB = 4;
+const MAX_RESUME_SIZE_BYTES = MAX_RESUME_SIZE_MB * 1024 * 1024;
+
 export default function ResumeUpload() {
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -57,13 +60,20 @@ export default function ResumeUpload() {
       lowerName.endsWith('.pdf') ||
       lowerName.endsWith('.docx');
 
-    if (isValid) {
-      setFile(selectedFile);
-      setError('');
-    } else {
+    if (!isValid) {
       setError('Only PDF and DOCX files are allowed');
       setFile(null);
+      return;
     }
+
+    if (selectedFile.size > MAX_RESUME_SIZE_BYTES) {
+      setError(`Resume file must be ${MAX_RESUME_SIZE_MB}MB or smaller.`);
+      setFile(null);
+      return;
+    }
+
+    setFile(selectedFile);
+    setError('');
   };
 
   const handleUpload = async () => {
@@ -85,7 +95,11 @@ export default function ResumeUpload() {
       setFile(null);
       setMessage('Resume uploaded and analyzed! Review and edit the extracted information below.');
     } catch (err) {
-      setError(err.response?.data?.error || 'Upload failed');
+      if (err.response?.status === 413) {
+        setError(`Resume file must be ${MAX_RESUME_SIZE_MB}MB or smaller.`);
+      } else {
+        setError(err.response?.data?.error || 'Upload failed');
+      }
     } finally {
       setUploading(false);
     }
@@ -158,7 +172,7 @@ export default function ResumeUpload() {
           <Card>
             <CardHeader>
               <CardTitle>Resume File</CardTitle>
-              <CardDescription>PDF or DOCX format (max 10MB). Re-uploading replaces your previous file.</CardDescription>
+              <CardDescription>PDF or DOCX format (max 4MB). Re-uploading replaces your previous file.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center mb-4 hover:border-primary-400 transition-colors">

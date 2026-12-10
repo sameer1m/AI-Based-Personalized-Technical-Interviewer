@@ -11,6 +11,7 @@ const {
   extractStructuredResumeDeterministic
 } = require('../services/resumeParser');
 const authenticate = require('../middleware/auth');
+const { stripNullBytes, sanitizeForPostgres } = require('../utils/sanitize');
 
 const uploadDir = process.env.VERCEL
   ? path.join(os.tmpdir(), 'uploads', 'resumes')
@@ -34,9 +35,12 @@ const storage = multer.diskStorage({
   }
 });
 
+const MAX_UPLOAD_SIZE_MB = process.env.VERCEL ? 4 : 10;
+const MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024;
+
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  limits: { fileSize: MAX_UPLOAD_SIZE_BYTES },
   fileFilter: (req, file, cb) => {
     const isPDF = file.mimetype === 'application/pdf' ||
       file.originalname.toLowerCase().endsWith('.pdf');
@@ -131,8 +135,18 @@ async function extractResumeFieldsWithFallback(extractedText) {
 
 const router = express.Router();
 
+function handleResumeUpload(req, res, next) {
+  upload.single('resume')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: `Resume file must be ${MAX_UPLOAD_SIZE_MB}MB or smaller.` });
+    }
+    return res.status(400).json({ error: err.message || 'Invalid file upload' });
+  });
+}
+
 // Upload resume (creates or replaces user's resume)
-router.post('/upload', authenticate, upload.single('resume'), async (req, res, next) => {
+router.post('/upload', authenticate, handleResumeUpload, async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' });
@@ -157,19 +171,21 @@ router.post('/upload', authenticate, upload.single('resume'), async (req, res, n
         extractedText = await extractTextFromDocx(req.file.path);
       }
     } catch (extractError) {
-      try { fs.unlinkSync(req.file.path); } catch (e) {}
       return res.status(500).json({ error: 'Failed to extract text from resume: ' + extractError.message });
     }
 
-    const { structured, provider } = await extractResumeFieldsWithFallback(extractedText);
+    const cleanExtractedText = stripNullBytes(extractedText);
+    const { structured: rawStructured, provider } = await extractResumeFieldsWithFallback(cleanExtractedText);
+    const structured = sanitizeForPostgres(rawStructured);
 
     const existing = await prisma.resume.findUnique({
       where: { userId: req.userId }
     });
 
-    const dataPayload = {
-      fileUrl: req.file.path,
-      extractedText,
+    const safeOriginalName = stripNullBytes(path.basename(req.file.originalname || 'resume'));
+    const dataPayload = sanitizeForPostgres({
+      fileUrl: `uploaded:${safeOriginalName}`,
+      extractedText: cleanExtractedText,
       name: (name && name.trim()) || structured.name || null,
       email: (email && email.trim()) || structured.email || null,
       phone: (phone && phone.trim()) || structured.phone || null,
@@ -181,7 +197,7 @@ router.post('/upload', authenticate, upload.single('resume'), async (req, res, n
         structured.certifications,
         structured.achievements
       )
-    };
+    });
 
     const resume = await prisma.resume.upsert({
       where: { userId: req.userId },
@@ -192,7 +208,8 @@ router.post('/upload', authenticate, upload.single('resume'), async (req, res, n
       }
     });
 
-    if (existing?.fileUrl && existing.fileUrl !== req.file.path && fs.existsSync(existing.fileUrl)) {
+    // Clean up any legacy local file reference if present
+    if (existing?.fileUrl && !existing.fileUrl.startsWith('uploaded:') && existing.fileUrl !== req.file.path && fs.existsSync(existing.fileUrl)) {
       try { fs.unlinkSync(existing.fileUrl); } catch (e) {}
     }
 
@@ -202,10 +219,12 @@ router.post('/upload', authenticate, upload.single('resume'), async (req, res, n
       resume: formatResume(resume)
     });
   } catch (error) {
-    if (req.file && fs.existsSync(req.file.path)) {
+    next(error);
+  } finally {
+    // Always remove temporary uploaded file after extraction/persistence so /tmp or uploads/ never accumulates
+    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       try { fs.unlinkSync(req.file.path); } catch (e) {}
     }
-    next(error);
   }
 });
 
@@ -248,7 +267,7 @@ router.put('/', authenticate, async (req, res, next) => {
 
     const updated = await prisma.resume.update({
       where: { userId: req.userId },
-      data: {
+      data: sanitizeForPostgres({
         name: name !== undefined ? (name || null) : existing.name,
         email: email !== undefined ? (email || null) : existing.email,
         phone: phone !== undefined ? (phone || null) : existing.phone,
@@ -260,7 +279,7 @@ router.put('/', authenticate, async (req, res, next) => {
           certifications !== undefined ? certifications : currentCerts.certifications,
           achievements !== undefined ? achievements : currentCerts.achievements
         )
-      }
+      })
     });
 
     res.json({

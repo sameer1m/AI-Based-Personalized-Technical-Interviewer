@@ -2,6 +2,7 @@ const express = require('express');
 const authenticate = require('../middleware/auth');
 const prisma = require('../config/prisma');
 const gemini = require('../config/gemini');
+const { sanitizeForPostgres } = require('../utils/sanitize');
 
 const router = express.Router();
 
@@ -168,21 +169,25 @@ router.get('/', authenticate, async (req, res, next) => {
 router.post('/', authenticate, async (req, res, next) => {
   try {
     const { combinedData, strengths, skillGaps, interviewTopics } = req.body;
+    const cleanCombined = sanitizeForPostgres(combinedData || {});
+    const cleanStrengths = sanitizeForPostgres(Array.isArray(strengths) ? strengths : []);
+    const cleanGaps = sanitizeForPostgres(Array.isArray(skillGaps) ? skillGaps : []);
+    const cleanTopics = sanitizeForPostgres(Array.isArray(interviewTopics) ? interviewTopics : []);
 
     const profile = await prisma.candidateProfile.upsert({
       where: { userId: req.userId },
       update: {
-        combinedData: JSON.stringify(combinedData || {}),
-        strengths: JSON.stringify(Array.isArray(strengths) ? strengths : []),
-        skillGaps: JSON.stringify(Array.isArray(skillGaps) ? skillGaps : []),
-        interviewTopics: JSON.stringify(Array.isArray(interviewTopics) ? interviewTopics : [])
+        combinedData: JSON.stringify(cleanCombined),
+        strengths: JSON.stringify(cleanStrengths),
+        skillGaps: JSON.stringify(cleanGaps),
+        interviewTopics: JSON.stringify(cleanTopics)
       },
       create: {
         userId: req.userId,
-        combinedData: JSON.stringify(combinedData || {}),
-        strengths: JSON.stringify(Array.isArray(strengths) ? strengths : []),
-        skillGaps: JSON.stringify(Array.isArray(skillGaps) ? skillGaps : []),
-        interviewTopics: JSON.stringify(Array.isArray(interviewTopics) ? interviewTopics : [])
+        combinedData: JSON.stringify(cleanCombined),
+        strengths: JSON.stringify(cleanStrengths),
+        skillGaps: JSON.stringify(cleanGaps),
+        interviewTopics: JSON.stringify(cleanTopics)
       }
     });
 
@@ -284,20 +289,23 @@ router.post('/generate', authenticate, async (req, res, next) => {
       insights = buildDeterministicInsights(combinedData);
     }
 
+    const sanitizedCombinedData = sanitizeForPostgres(combinedData);
+    const sanitizedInsights = sanitizeForPostgres(insights);
+
     await prisma.candidateProfile.upsert({
       where: { userId: req.userId },
       update: {
-        combinedData: JSON.stringify(combinedData),
-        strengths: JSON.stringify(insights.strengths),
-        skillGaps: JSON.stringify(insights.skillGaps),
-        interviewTopics: JSON.stringify(insights.interviewTopics)
+        combinedData: JSON.stringify(sanitizedCombinedData),
+        strengths: JSON.stringify(sanitizedInsights.strengths),
+        skillGaps: JSON.stringify(sanitizedInsights.skillGaps),
+        interviewTopics: JSON.stringify(sanitizedInsights.interviewTopics)
       },
       create: {
         userId: req.userId,
-        combinedData: JSON.stringify(combinedData),
-        strengths: JSON.stringify(insights.strengths),
-        skillGaps: JSON.stringify(insights.skillGaps),
-        interviewTopics: JSON.stringify(insights.interviewTopics)
+        combinedData: JSON.stringify(sanitizedCombinedData),
+        strengths: JSON.stringify(sanitizedInsights.strengths),
+        skillGaps: JSON.stringify(sanitizedInsights.skillGaps),
+        interviewTopics: JSON.stringify(sanitizedInsights.interviewTopics)
       }
     });
 
@@ -305,10 +313,10 @@ router.post('/generate', authenticate, async (req, res, next) => {
       message: 'Profile generated successfully',
       provider,
       profile: {
-        combinedData,
-        strengths: insights.strengths,
-        skillGaps: insights.skillGaps,
-        interviewTopics: insights.interviewTopics
+        combinedData: sanitizedCombinedData,
+        strengths: sanitizedInsights.strengths,
+        skillGaps: sanitizedInsights.skillGaps,
+        interviewTopics: sanitizedInsights.interviewTopics
       }
     });
   } catch (error) {

@@ -9,11 +9,10 @@
     "postinstall": "prisma generate",
     "prisma": "prisma",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "node src/services/seed.js",
     "test": "jest"
   },
   "dependencies": {
-    "@prisma/client": "^5.14.0",
+    "@prisma/client": "5.22.0",
     "axios": "^1.7.2",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
@@ -31,7 +30,7 @@
   "devDependencies": {
     "jest": "^29.7.0",
     "nodemon": "^3.1.0",
-    "prisma": "^5.14.0"
+    "prisma": "5.22.0"
   },
   "author": "Claude Code",
   "license": "ISC"

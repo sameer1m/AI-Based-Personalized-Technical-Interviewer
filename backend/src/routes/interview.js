@@ -8,6 +8,24 @@ const { generateInterviewReportPdf } = require('../services/pdfReport');
 const { validateInterviewConfig, getInterviewConfig } = require('../services/interviewConfig');
 const { buildCandidateSkillMap, isSemanticallyDuplicate } = require('../services/skillMap');
 const { analyzeTurnSpeakingMetrics, computeSpeakingConfidenceReport } = require('../services/speakingConfidence');
+const { sanitizeForPostgres } = require('../utils/sanitize');
+
+async function updateActiveInterviewOrConflict(interviewId, userId, data, res) {
+  const result = await prisma.interview.updateMany({
+    where: {
+      id: interviewId,
+      userId,
+      completedAt: null
+    },
+    data: sanitizeForPostgres(data)
+  });
+
+  if (result.count === 0) {
+    res.status(409).json({ error: 'Interview has already been completed' });
+    return false;
+  }
+  return true;
+}
 
 function safeJsonParse(value, fallback) {
   if (value === null || value === undefined || value === '') return fallback;
@@ -461,13 +479,43 @@ async function finalizeInterviewSession(existing, userId) {
     report: finalReport
   };
 
-  const updated = await prisma.interview.update({
-    where: { id: existing.id },
-    data: {
-      completedAt: existing.completedAt || new Date(),
-      overallScore: metrics.overallScore,
-      reportUrl: JSON.stringify(updatedMeta)
+  const payload = sanitizeForPostgres({
+    completedAt: existing.completedAt || new Date(),
+    overallScore: metrics.overallScore,
+    reportUrl: JSON.stringify(updatedMeta)
+  });
+
+  const claimResult = await prisma.interview.updateMany({
+    where: {
+      id: existing.id,
+      userId,
+      completedAt: null
+    },
+    data: payload
+  });
+
+  if (claimResult.count === 0) {
+    const latest = await prisma.interview.findFirst({
+      where: { id: existing.id, userId }
+    });
+    const latestMeta = parseSessionMeta(latest?.reportUrl);
+    if (latest && latestMeta.report) {
+      return {
+        updated: latest,
+        finalReport: latestMeta.report,
+        provider: latestMeta.report.provider || provider,
+        closingMsg
+      };
     }
+    const updated = await prisma.interview.update({
+      where: { id: existing.id },
+      data: payload
+    });
+    return { updated, finalReport, provider, closingMsg };
+  }
+
+  const updated = await prisma.interview.findFirst({
+    where: { id: existing.id, userId }
   });
 
   return { updated, finalReport, provider, closingMsg };
@@ -599,7 +647,7 @@ router.post('/', authenticate, async (req, res, next) => {
     };
 
     const interview = await prisma.interview.create({
-      data: {
+      data: sanitizeForPostgres({
         userId: req.userId,
         type: validation.type,
         difficulty: validation.difficulty,
@@ -608,7 +656,7 @@ router.post('/', authenticate, async (req, res, next) => {
         answers: JSON.stringify({}),
         evaluations: JSON.stringify({}),
         reportUrl: JSON.stringify(sessionMeta)
-      }
+      })
     });
 
     res.status(201).json({
@@ -764,15 +812,18 @@ router.post('/answer', authenticate, async (req, res, next) => {
       conversationHistory: updatedHistory
     };
 
-    await prisma.interview.update({
-      where: { id: interviewId },
-      data: {
+    const saved = await updateActiveInterviewOrConflict(
+      interviewId,
+      req.userId,
+      {
         questions: JSON.stringify(updatedQuestions),
         answers: JSON.stringify(updatedAnswers),
         evaluations: JSON.stringify(updatedEvaluations),
         reportUrl: JSON.stringify(updatedMeta)
-      }
-    });
+      },
+      res
+    );
+    if (!saved) return;
 
     res.json({
       evaluation,
@@ -908,10 +959,13 @@ router.post('/turn', authenticate, async (req, res, next) => {
         conversationHistory: updatedHistory
       };
 
-      await prisma.interview.update({
-        where: { id: interviewId },
-        data: { reportUrl: JSON.stringify(updatedMeta) }
-      });
+      const saved = await updateActiveInterviewOrConflict(
+        interviewId,
+        req.userId,
+        { reportUrl: JSON.stringify(updatedMeta) },
+        res
+      );
+      if (!saved) return;
 
       return res.json({
         action: 'respond_stay',
@@ -965,14 +1019,17 @@ router.post('/turn', authenticate, async (req, res, next) => {
         conversationHistory: updatedHistory
       };
 
-      await prisma.interview.update({
-        where: { id: interviewId },
-        data: {
+      const saved = await updateActiveInterviewOrConflict(
+        interviewId,
+        req.userId,
+        {
           answers: JSON.stringify(updatedAnswers),
           evaluations: JSON.stringify(updatedEvaluations),
           reportUrl: JSON.stringify(updatedMeta)
-        }
-      });
+        },
+        res
+      );
+      if (!saved) return;
 
       return res.json({
         action: 'respond_stay',
@@ -1029,15 +1086,18 @@ router.post('/turn', authenticate, async (req, res, next) => {
         conversationHistory: updatedHistory
       };
 
-      await prisma.interview.update({
-        where: { id: interviewId },
-        data: {
+      const saved = await updateActiveInterviewOrConflict(
+        interviewId,
+        req.userId,
+        {
           questions: JSON.stringify(rotatedQuestions),
           answers: JSON.stringify(updatedAnswers),
           evaluations: JSON.stringify(updatedEvaluations),
           reportUrl: JSON.stringify(updatedMeta)
-        }
-      });
+        },
+        res
+      );
+      if (!saved) return;
 
       return res.json({
         action: nextQText ? 'advance' : 'complete_ready',
@@ -1090,15 +1150,18 @@ router.post('/turn', authenticate, async (req, res, next) => {
         conversationHistory: updatedHistory
       };
 
-      await prisma.interview.update({
-        where: { id: interviewId },
-        data: {
+      const saved = await updateActiveInterviewOrConflict(
+        interviewId,
+        req.userId,
+        {
           questions: JSON.stringify(rotatedQuestions),
           answers: JSON.stringify(updatedAnswers),
           evaluations: JSON.stringify(updatedEvaluations),
           reportUrl: JSON.stringify(updatedMeta)
-        }
-      });
+        },
+        res
+      );
+      if (!saved) return;
 
       return res.json({
         action: nextQText ? 'advance' : 'complete_ready',
@@ -1200,15 +1263,18 @@ router.post('/turn', authenticate, async (req, res, next) => {
       conversationHistory: updatedHistory
     };
 
-    await prisma.interview.update({
-      where: { id: interviewId },
-      data: {
+    const saved = await updateActiveInterviewOrConflict(
+      interviewId,
+      req.userId,
+      {
         questions: JSON.stringify(updatedQuestions),
         answers: JSON.stringify(updatedAnswers),
         evaluations: JSON.stringify(updatedEvaluations),
         reportUrl: JSON.stringify(updatedMeta)
-      }
-    });
+      },
+      res
+    );
+    if (!saved) return;
 
     return res.json({
       action: nextQuestionText ? 'advance' : 'complete_ready',

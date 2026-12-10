@@ -6,16 +6,21 @@ const authenticate = require('../middleware/auth');
 
 const router = express.Router();
 
+function normalizeEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : '';
+}
+
 // Register user
 router.post('/register', async (req, res, next) => {
   try {
     const { email, password, name } = req.body;
+    const cleanEmail = normalizeEmail(email);
 
-    if (!email || !password) {
+    if (!cleanEmail || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existingUser) {
       return res.status(409).json({ error: 'User already exists' });
     }
@@ -23,12 +28,12 @@ router.post('/register', async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
-      data: { email, passwordHash, name }
+      data: { email: cleanEmail, passwordHash, name }
     });
 
     const token = jwt.sign(
       { userId: user.id },
-      process.env.JWT_SECRET || 'dev-secret-key',
+      authenticate.getJwtSecret(),
       { expiresIn: '7d' }
     );
 
@@ -37,6 +42,9 @@ router.post('/register', async (req, res, next) => {
       user: { id: user.id, email: user.email, name: user.name }
     });
   } catch (error) {
+    if (error.code === 'P2002') {
+      return res.status(409).json({ error: 'User already exists' });
+    }
     next(error);
   }
 });
@@ -45,12 +53,13 @@ router.post('/register', async (req, res, next) => {
 router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = req.body;
+    const cleanEmail = normalizeEmail(email);
 
-    if (!email || !password) {
+    if (!cleanEmail || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (!user || !user.passwordHash) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
@@ -62,7 +71,7 @@ router.post('/login', async (req, res, next) => {
 
     const token = jwt.sign(
       { userId: user.id },
-      process.env.JWT_SECRET || 'dev-secret-key',
+      authenticate.getJwtSecret(),
       { expiresIn: '7d' }
     );
 
@@ -82,6 +91,9 @@ router.get('/me', authenticate, async (req, res, next) => {
       where: { id: req.userId },
       select: { id: true, email: true, name: true, createdAt: true }
     });
+    if (!user) {
+      return res.status(401).json({ error: 'User no longer exists' });
+    }
     res.json({ user });
   } catch (error) {
     next(error);

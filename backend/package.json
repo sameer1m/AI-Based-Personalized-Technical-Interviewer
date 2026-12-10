@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/start-server.js",
     "start": "node src/app.js",
+    "postinstall": "prisma generate",
     "prisma": "prisma",
     "db:migrate": "prisma migrate dev",
     "db:seed": "node src/services/seed.js",

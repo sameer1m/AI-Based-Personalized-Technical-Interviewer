@@ -1,0 +1,39 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+*.local
+
+# Dependencies & build output
+node_modules/
+frontend/dist/
+backend/dist/
+
+# Local SQLite database & user uploads
+backend/prisma/*.db
+backend/prisma/*.db-journal
+uploads/
+backend/uploads/
+
+# Local test artifacts, sample resumes & agent scratch files
+.claude/
+*.log
+professional_resume.pdf
+test_resume.pdf
+test_resume.txt
+test_upload.pdf
+valid_resume.pdf
+valid_resume.docx
+backend/professional_resume.pdf
+backend/test_resume.pdf
+backend/test_upload.pdf
+backend/valid_resume.pdf
+backend/valid_resume.docx
+backend/test-db.js
+backend/test_*.js
+
+# OS
+.DS_Store
+Thumbs.db

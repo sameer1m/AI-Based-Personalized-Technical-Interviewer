@@ -111,9 +111,9 @@ export default function CandidateCameraPanel({
   const candidateSpeaking = isListening && micLevel > 0.14;
 
   return (
-    <div className="relative rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between min-h-[240px]">
+    <div className="relative rounded-xl bg-surface border border-edge overflow-hidden flex flex-col justify-between min-h-[250px] shadow-card">
       {/* Live Video Preview or Clean Fallback */}
-      <div className="relative flex-1 bg-slate-950 flex items-center justify-center min-h-[190px]">
+      <div className="relative flex-1 bg-surface-inset flex items-center justify-center min-h-[195px]">
         {cameraOn ? (
           <video
             ref={videoRef}
@@ -124,35 +124,35 @@ export default function CandidateCameraPanel({
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-center px-4 py-6">
-            <div className="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-2">
-              <User className="w-8 h-8 text-slate-400" />
+            <div className="w-14 h-14 rounded-full bg-surface border border-edge flex items-center justify-center mb-2.5">
+              <User className="w-7 h-7 text-ink-muted" />
             </div>
-            <p className="text-xs font-medium text-slate-300">
+            <p className="text-xs font-medium text-ink">
               {cameraStarting ? 'Starting camera...' : 'Camera is off'}
             </p>
             {cameraError && (
-              <p className="text-[11px] text-amber-300 mt-1 max-w-xs">{cameraError}</p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1.5 max-w-xs leading-relaxed">{cameraError}</p>
             )}
           </div>
         )}
 
         {/* Top overlay badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-950/75 text-slate-200 border border-slate-700/80 backdrop-blur-sm">
-            Local Preview (Not Recorded)
+          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface/90 text-ink border border-edge backdrop-blur-sm">
+            Local Preview
           </span>
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border backdrop-blur-sm ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border backdrop-blur-sm ${
               candidateSpeaking
-                ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-200 border-emerald-500/40'
                 : isListening
-                ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40'
-                : 'bg-slate-950/80 text-slate-300 border-slate-700/80'
+                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                : 'bg-surface/90 text-ink-muted border-edge'
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${
-              candidateSpeaking ? 'bg-emerald-400 animate-ping' :
-              isListening ? 'bg-emerald-400' : 'bg-slate-500'
+              candidateSpeaking ? 'bg-emerald-500 animate-ping' :
+              isListening ? 'bg-emerald-500' : 'bg-ink-subtle'
             }`} />
             {candidateSpeaking ? 'Speaking' : isListening ? 'Listening' : isProcessing ? 'Processing answer' : isAiSpeaking ? 'AI speaking' : 'Mic Off'}
           </span>
@@ -160,16 +160,16 @@ export default function CandidateCameraPanel({
       </div>
 
       {/* Bottom control bar */}
-      <div className="p-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div className="p-3 bg-sidebar/95 border-t border-edge flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <div className="truncate">
-            <p className="text-sm font-semibold text-slate-100 truncate">{candidateName}</p>
-            <p className="text-[11px] text-slate-400">Candidate</p>
+            <p className="text-sm font-semibold text-ink truncate">{candidateName}</p>
+            <p className="text-[11px] text-ink-muted">Candidate</p>
           </div>
           {voiceActive && (
-            <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden" title="Live microphone level">
+            <div className="w-16 h-1.5 bg-edge rounded-full overflow-hidden" title="Live microphone level">
               <div
-                className="h-full bg-emerald-400 transition-all duration-75"
+                className="h-full bg-emerald-500 transition-all duration-75"
                 style={{ width: `${Math.min(100, Math.round(micLevel * 100))}%` }}
               />
             </div>
@@ -185,8 +185,8 @@ export default function CandidateCameraPanel({
             disabled={cameraStarting}
             className={`h-8 px-2.5 text-xs ${
               cameraOn
-                ? 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
-                : 'bg-rose-500/15 border-rose-500/40 text-rose-200 hover:bg-rose-500/25'
+                ? ''
+                : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-200 hover:bg-rose-500/20'
             }`}
             title={cameraOn ? 'Turn Camera Off' : 'Turn Camera On'}
           >
@@ -201,8 +201,8 @@ export default function CandidateCameraPanel({
             onClick={() => (voiceActive ? onStopVoice?.() : onStartVoice?.())}
             className={`h-8 px-2.5 text-xs ${
               voiceActive
-                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/30'
-                : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-200 hover:bg-emerald-500/25'
+                : ''
             }`}
             title={voiceActive ? 'Stop Voice Microphone' : 'Start Voice Microphone'}
           >

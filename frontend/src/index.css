@@ -3,72 +3,96 @@
 @tailwind utilities;
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 224 71% 44%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 262 83% 58%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215.4 16.6%46.9%;
-  --accent: 210 40% 96%;
-  --accent-foreground: 222.2 84% 4.9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 210 40% 96%;
-  --input: 210 40% 96%;
-  --ring: 224 71% 44%;
+  color-scheme: light;
+  --c-canvas: 247 249 252;          /* #F7F9FC */
+  --c-sidebar: 255 255 255;         /* #FFFFFF */
+  --c-surface: 255 255 255;         /* #FFFFFF */
+  --c-surface-elevated: 248 250 252;/* #F8FAFC */
+  --c-inset: 241 245 249;           /* #F1F5F9 */
+  --c-edge: 229 234 242;            /* #E5EAF2 */
+  --c-edge-strong: 203 213 225;     /* #CBD5E1 */
+  --c-ink: 23 32 51;                /* #172033 */
+  --c-ink-muted: 102 112 133;       /* #667085 */
+  --c-ink-subtle: 148 163 184;      /* #94A3B8 */
+  --c-primary: 53 106 230;          /* #356AE6 */
+  --c-primary-hover: 41 90 212;     /* #295AD4 */
+  --c-secondary: 114 87 216;        /* #7257D8 */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-popover: 0 10px 30px -10px rgba(15, 23, 42, 0.16);
 }
 
-.sqrt-dark {
-  --background: 0 0% 10%;
-  --foreground: 0 0% 93.3%;
-  --card: 0 0% 10%;
-  --card-foreground: 0 0% 93.3%;
-  --popover: 0 0% 10%;
-  --popover-foreground: 0 0% 93.3%;
-  --primary: 224 71% 44%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 262 83% 58%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 0 0% 15%;
-  --muted-foreground: 215 20.2%65.1%;
-  --accent: 0 0% 15%;
-  --accent-foreground: 0 0% 100%;
+.dark {
+  color-scheme: dark;
+  --c-canvas: 9 13 22;              /* #090D16 */
+  --c-sidebar: 12 18 30;            /* #0C121E */
+  --c-surface: 17 24 39;            /* #111827 */
+  --c-surface-elevated: 22 31 48;   /* #161F30 */
+  --c-inset: 11 16 27;              /* #0B101B */
+  --c-edge: 38 50 68;               /* #263244 */
+  --c-edge-strong: 51 65 85;        /* #334155 */
+  --c-ink: 244 247 252;             /* #F4F7FC */
+  --c-ink-muted: 148 163 184;       /* #94A3B8 */
+  --c-ink-subtle: 100 116 139;      /* #64748B */
+  --c-primary: 86 136 255;          /* #5688FF */
+  --c-primary-hover: 66 118 245;    /* #4276F5 */
+  --c-secondary: 139 120 255;       /* #8B78FF */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --shadow-popover: 0 14px 36px -8px rgba(0, 0, 0, 0.65);
 }
 
-body {
-  font-family: var(--font-sans);
-  font-feature-settings: 'liga' 1;
-  font-variation-settings: 'wght' 400;
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.28, 0.7, 0.25, 1);
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border-color: rgb(var(--c-edge));
+  }
+
+  html {
+    font-size: 16px;
+    line-height: 1.5;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink));
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-* {
-  box-sizing: border-box;
-  border-width: 1px;
-  border-style: solid;
-  text-anchor: start;
+/* Custom subtle scrollbars matching active theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-/* Tailwind reset */
-*, ::before, ::after {
-  box-sizing: border-box;
+::-webkit-scrollbar-track {
+  background: rgb(var(--c-canvas));
 }
 
-html {
-  font-size: 16px;
-  line-height: 1.5;
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--c-edge));
+  border-radius: 9999px;
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--c-edge-strong));
 }

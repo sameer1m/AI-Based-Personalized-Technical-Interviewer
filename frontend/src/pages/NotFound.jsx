@@ -2,23 +2,29 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar.jsx';
 import { Button } from '../components/ui/button.jsx';
+import { ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col">
       <Navbar />
-      <section className="py-20 px-4 text-center">
-        <div className="max-w-md mx-auto">
-          <h1 className="text-8xl font-bold text-gray-200 mb-4">404</h1>
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Page Not Found</h2>
-          <p className="text-lg text-gray-600 mb-8">
-            The page you're looking for doesn't exist or has moved.
+      <main className="flex-1 flex items-center justify-center px-4 py-20 text-center">
+        <div className="max-w-md mx-auto space-y-4">
+          <p className="text-6xl font-bold tracking-tight text-edge-strong font-mono">404</p>
+          <h1 className="text-2xl font-semibold text-ink">Page not found</h1>
+          <p className="text-sm text-ink-muted">
+            The route you requested does not exist or has moved.
           </p>
-          <Link to="/dashboard">
-            <Button>Go to Dashboard</Button>
-          </Link>
+          <div className="pt-2">
+            <Link to="/dashboard">
+              <Button>
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Return to Dashboard
+              </Button>
+            </Link>
+          </div>
         </div>
-      </section>
+      </main>
     </div>
   );
 }

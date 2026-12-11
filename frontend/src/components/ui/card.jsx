@@ -5,7 +5,7 @@ export function Card({ className, ...props }) {
   return (
     <div
       className={cn(
-        'rounded-lg border bg-white shadow-sm dark:bg-gray-950 dark:border-gray-800',
+        'rounded-xl border border-edge bg-surface text-ink shadow-card transition-colors',
         className
       )}
       {...props}
@@ -16,7 +16,7 @@ export function Card({ className, ...props }) {
 export function CardHeader({ className, ...props }) {
   return (
     <div
-      className={cn('flex flex-col space-y-1.5 p-6', className)}
+      className={cn('flex flex-col space-y-1.5 p-5 sm:p-6', className)}
       {...props}
     />
   );
@@ -25,7 +25,7 @@ export function CardHeader({ className, ...props }) {
 export function CardTitle({ className, ...props }) {
   return (
     <h3
-      className={cn('font-semibold text-gray-900 dark:text-gray-100', className)}
+      className={cn('text-base font-semibold tracking-tight text-ink', className)}
       {...props}
     />
   );
@@ -34,7 +34,7 @@ export function CardTitle({ className, ...props }) {
 export function CardDescription({ className, ...props }) {
   return (
     <p
-      className={cn('text-sm text-gray-500 dark:text-gray-400', className)}
+      className={cn('text-sm text-ink-muted', className)}
       {...props}
     />
   );
@@ -42,14 +42,14 @@ export function CardDescription({ className, ...props }) {
 
 export function CardContent({ className, ...props }) {
   return (
-    <div className={cn('p-6 pt-0', className)} {...props} />
+    <div className={cn('p-5 sm:p-6 pt-0', className)} {...props} />
   );
 }
 
 export function CardFooter({ className, ...props }) {
   return (
     <div
-      className={cn('flex items-center p-6 pt-0', className)}
+      className={cn('flex items-center p-5 sm:p-6 pt-0', className)}
       {...props}
     />
   );

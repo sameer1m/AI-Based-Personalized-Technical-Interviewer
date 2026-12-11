@@ -34,6 +34,7 @@ export function AuthProvider({ children }) {
     const response = await axios.post('/api/auth/login', { email, password });
     const { token, user } = response.data;
     localStorage.setItem('token', token);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     setToken(token);
     setUser(user);
     return user;
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
     const response = await axios.post('/api/auth/register', { email, password, name });
     const { token, user } = response.data;
     localStorage.setItem('token', token);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     setToken(token);
     setUser(user);
     return user;

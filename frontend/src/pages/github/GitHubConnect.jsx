@@ -1,14 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../../components/Navbar.jsx';
+import axios from 'axios';
+import {
+  GitBranch,
+  Code,
+  Star,
+  ExternalLink,
+  Loader2,
+  FileText,
+  ArrowRight,
+  GitFork,
+  FolderOpen,
+} from 'lucide-react';
+import AppShell from '../../components/layout/AppShell.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { Label } from '../../components/ui/label.jsx';
-import { GitBranch, Check, X, Code, Star, ExternalLink, Loader2, FileText } from 'lucide-react';
-import axios from 'axios';
+import { Badge } from '../../components/ui/badge.jsx';
+import { AlertBanner } from '../../components/ui/alert.jsx';
+import { EmptyState } from '../../components/ui/empty-state.jsx';
+import { CardSkeleton } from '../../components/ui/skeleton.jsx';
+import { useToast } from '../../components/ui/toast.jsx';
 
 export default function GitHubConnect() {
+  const { toast } = useToast();
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -29,14 +45,15 @@ export default function GitHubConnect() {
         setUsername(response.data.profile.username || '');
         setRepositories(response.data.repositories || []);
       }
-    } catch (err) {
-      // 404 is expected if user has not connected GitHub yet
+    } catch {
+      // 404 expected when user has not connected GitHub yet
     } finally {
       setInitialLoading(false);
     }
   };
 
-  const handleConnect = async () => {
+  const handleConnect = async (e) => {
+    e?.preventDefault();
     if (!username.trim()) return;
 
     setLoading(true);
@@ -47,7 +64,9 @@ export default function GitHubConnect() {
       const response = await axios.post('/api/github/connect', { username: username.trim() });
       setProfile(response.data.profile);
       setRepositories(response.data.repositories || []);
-      setMessage(`Analyzed ${response.data.repositories?.length || 0} repositories for @${response.data.profile.username}`);
+      const msg = `Analyzed ${response.data.repositories?.length || 0} repositories for @${response.data.profile.username}`;
+      setMessage(msg);
+      toast({ title: 'GitHub synced', description: msg, variant: 'success' });
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to connect GitHub');
     } finally {
@@ -56,164 +75,199 @@ export default function GitHubConnect() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      <section className="py-12 px-4">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              Connect Your GitHub
-            </h1>
-            <p className="text-lg text-gray-600">
-              Analyze your public repositories, languages, READMEs, and project files
-            </p>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>GitHub Username</CardTitle>
-              <CardDescription>Enter your public GitHub username to analyze your repositories</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="username">Username</Label>
+    <AppShell
+      title="GitHub Integration"
+      subtitle="Analyze public repositories, languages, READMEs, and dependencies"
+      maxWidth="max-w-5xl"
+      actions={
+        profile && (
+          <Link to="/profile">
+            <Button size="sm" variant="outline">
+              Next: Build Profile
+              <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+            </Button>
+          </Link>
+        )
+      }
+    >
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Connect Public GitHub Profile</CardTitle>
+            <CardDescription>
+              Extracts repository languages, topics, detected dependencies, root files, and README excerpts via GitHub REST API
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleConnect} className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                <div className="flex-1 space-y-1.5">
+                  <Label htmlFor="username">GitHub Username</Label>
                   <Input
                     id="username"
                     placeholder="octocat"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="mt-1"
                   />
                 </div>
-
-                {error && (
-                  <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded text-sm">
-                    {error}
-                  </div>
-                )}
-
-                {message && (
-                  <div className="bg-green-50 border border-green-200 text-green-700 p-3 rounded text-sm flex items-center">
-                    <Check className="w-5 h-5 mr-2 shrink-0" />
-                    {message}
-                  </div>
-                )}
-
-                <div className="flex gap-3 justify-end">
-                  <Button variant="outline" onClick={() => window.history.back()}>
-                    <X className="w-4 h-4 mr-2" />
-                    Back
-                  </Button>
-                  <Button onClick={handleConnect} disabled={loading || !username.trim()}>
-                    {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <GitBranch className="w-4 h-4 mr-2" />}
-                    {loading ? 'Analyzing...' : (profile ? 'Re-analyze GitHub' : 'Connect GitHub')}
-                  </Button>
-                </div>
+                <Button type="submit" disabled={loading || !username.trim()} className="sm:w-auto">
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <GitBranch className="w-4 h-4 mr-2" />
+                  )}
+                  {loading ? 'Analyzing...' : profile ? 'Re-analyze GitHub' : 'Connect GitHub'}
+                </Button>
               </div>
-            </CardContent>
-          </Card>
 
-          {initialLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-primary-600" />
-            </div>
-          ) : profile && (
+              {error && <AlertBanner variant="error">{error}</AlertBanner>}
+              {message && <AlertBanner variant="success">{message}</AlertBanner>}
+            </form>
+          </CardContent>
+        </Card>
+
+        {initialLoading ? (
+          <CardSkeleton lines={4} />
+        ) : profile ? (
+          <div className="space-y-5">
             <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {profile.avatarUrl && (
-                      <img src={profile.avatarUrl} alt={profile.username} className="w-12 h-12 rounded-full border" />
-                    )}
-                    <div>
-                      <CardTitle>@{profile.username}</CardTitle>
-                      {profile.bio && <CardDescription>{profile.bio}</CardDescription>}
+              <CardContent className="p-5 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {profile.avatarUrl ? (
+                    <img
+                      src={profile.avatarUrl}
+                      alt={profile.username}
+                      className="w-12 h-12 rounded-full border border-edge shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-surface-inset border border-edge flex items-center justify-center shrink-0">
+                      <GitBranch className="w-5 h-5 text-accent" />
                     </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base font-semibold text-ink truncate">
+                        @{profile.username}
+                      </h2>
+                      <Badge variant="primary">{repositories.length} repos analyzed</Badge>
+                    </div>
+                    {profile.bio && (
+                      <p className="text-xs text-ink-muted mt-0.5 line-clamp-2">{profile.bio}</p>
+                    )}
                   </div>
-                  <Link to="/profile">
-                    <Button variant="outline">Next: Build Profile</Button>
-                  </Link>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <h3 className="font-medium text-gray-900 mb-3">
-                  Analyzed Repositories ({repositories.length})
-                </h3>
-                {repositories.length === 0 ? (
-                  <p className="text-sm text-gray-600">No public repositories found.</p>
-                ) : (
-                  <div className="space-y-4">
-                    {repositories.map((repo) => (
-                      <div key={repo.name} className="border rounded-lg p-4 space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
+
+                <Link to="/profile">
+                  <Button variant="outline" size="sm">
+                    Next: Build Profile
+                    <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            {repositories.length === 0 ? (
+              <EmptyState
+                icon={GitBranch}
+                title="No public repositories found"
+                description="Ensure the GitHub username has public repositories available to inspect."
+              />
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {repositories.map((repo) => {
+                  const langs = repo.languages?.length
+                    ? repo.languages
+                    : repo.language
+                      ? [repo.language]
+                      : [];
+                  return (
+                    <Card key={repo.name} className="flex flex-col justify-between">
+                      <CardContent className="p-5 space-y-3.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
                             <a
                               href={repo.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="font-semibold text-primary-700 hover:underline inline-flex items-center gap-1"
+                              className="text-sm font-semibold text-accent hover:text-accent-hover hover:underline inline-flex items-center gap-1.5 truncate max-w-full"
                             >
-                              {repo.name}
-                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span className="truncate">{repo.name}</span>
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                             </a>
                             {repo.description && (
-                              <p className="text-sm text-gray-600 mt-0.5">{repo.description}</p>
+                              <p className="text-xs text-ink-muted mt-1 line-clamp-2 leading-relaxed">
+                                {repo.description}
+                              </p>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-gray-500 shrink-0">
+                          <div className="flex items-center gap-2.5 text-xs text-ink-muted shrink-0 font-mono tabular-nums">
                             <span className="inline-flex items-center gap-1">
-                              <Star className="w-3.5 h-3.5" /> {repo.stars ?? 0}
+                              <Star className="w-3.5 h-3.5 text-amber-500" /> {repo.stars ?? 0}
                             </span>
-                            <span>Forks: {repo.forks ?? 0}</span>
+                            <span className="inline-flex items-center gap-1">
+                              <GitFork className="w-3.5 h-3.5 text-ink-subtle" /> {repo.forks ?? 0}
+                            </span>
                           </div>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5">
-                          {(repo.languages?.length ? repo.languages : (repo.language ? [repo.language] : [])).map((lang) => (
-                            <span key={lang} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded inline-flex items-center gap-1">
+                          {langs.map((lang) => (
+                            <Badge key={lang} variant="primary">
                               <Code className="w-3 h-3" /> {lang}
-                            </span>
+                            </Badge>
                           ))}
-                          {(repo.topics || []).map((topic) => (
-                            <span key={topic} className="px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded">
+                          {(repo.topics || []).slice(0, 5).map((topic) => (
+                            <Badge key={topic} variant="default">
                               #{topic}
-                            </span>
+                            </Badge>
                           ))}
                         </div>
 
                         {repo.dependencies?.length > 0 && (
-                          <p className="text-xs text-gray-600">
-                            <span className="font-medium">Detected packages:</span> {repo.dependencies.join(', ')}
-                          </p>
+                          <div className="text-xs text-ink-muted">
+                            <span className="font-medium text-ink">Packages: </span>
+                            <span className="font-mono text-[11px] text-ink-muted">
+                              {repo.dependencies.slice(0, 8).join(', ')}
+                              {repo.dependencies.length > 8 ? ` (+${repo.dependencies.length - 8})` : ''}
+                            </span>
+                          </div>
                         )}
 
                         {repo.files?.length > 0 && (
-                          <p className="text-xs text-gray-500">
-                            <span className="font-medium">Files:</span> {repo.files.slice(0, 10).join(', ')}
-                            {repo.files.length > 10 ? ` (+${repo.files.length - 10} more)` : ''}
-                          </p>
+                          <div className="text-xs text-ink-subtle flex items-start gap-1.5">
+                            <FolderOpen className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                            <span className="truncate">
+                              {repo.files.slice(0, 8).join(', ')}
+                              {repo.files.length > 8 ? ` (+${repo.files.length - 8} more)` : ''}
+                            </span>
+                          </div>
                         )}
 
                         {repo.readme && (
-                          <details className="text-xs text-gray-600">
-                            <summary className="cursor-pointer font-medium inline-flex items-center gap-1 text-gray-700">
-                              <FileText className="w-3.5 h-3.5" /> README excerpt
+                          <details className="text-xs text-ink-muted pt-1">
+                            <summary className="cursor-pointer font-medium inline-flex items-center gap-1.5 text-ink hover:text-accent">
+                              <FileText className="w-3.5 h-3.5 text-accent" /> README excerpt
                             </summary>
-                            <pre className="mt-2 p-2 bg-gray-50 rounded whitespace-pre-wrap max-h-40 overflow-y-auto">
+                            <pre className="mt-2 p-3 bg-surface-inset border border-edge rounded-lg font-mono text-[11px] text-ink whitespace-pre-wrap max-h-40 overflow-y-auto">
                               {repo.readme}
                             </pre>
                           </details>
                         )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      </section>
-    </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <EmptyState
+            icon={GitBranch}
+            title="No GitHub profile connected yet"
+            description="Enter your public GitHub username above to analyze repositories for personalized interview questions."
+          />
+        )}
+      </div>
+    </AppShell>
   );
 }

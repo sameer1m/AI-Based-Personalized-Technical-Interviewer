@@ -3,12 +3,12 @@ import { Volume2, VolumeX, Pause, Play, X, Sparkles, Hand } from 'lucide-react';
 import { Button } from '../ui/button';
 
 const STATUS_META = {
-  idle: { label: 'Ready', badgeClass: 'bg-slate-800 text-slate-300 border-slate-700' },
-  ai_speaking: { label: 'AI speaking', badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
-  listening: { label: 'Listening', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
-  thinking_pause: { label: 'Listening (Pause...)', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
-  processing: { label: 'Processing answer', badgeClass: 'bg-violet-500/20 text-violet-300 border-violet-500/40' },
-  paused: { label: 'Paused', badgeClass: 'bg-slate-700 text-slate-300 border-slate-600' }
+  idle: { label: 'Ready', badgeClass: 'bg-surface-inset text-ink-muted border-edge' },
+  ai_speaking: { label: 'AI speaking', badgeClass: 'bg-accent/15 text-accent border-accent/35' },
+  listening: { label: 'Listening', badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' },
+  thinking_pause: { label: 'Listening (Pause...)', badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35' },
+  processing: { label: 'Processing answer', badgeClass: 'bg-accent-secondary/15 text-accent-secondary border-accent-secondary/35' },
+  paused: { label: 'Paused', badgeClass: 'bg-surface-inset text-ink-muted border-edge' }
 };
 
 export default function AIAvatarPanel({
@@ -51,20 +51,20 @@ export default function AIAvatarPanel({
   const mouthOpenness = isSpeaking ? Math.max(2, Math.round(speechLevel * 10)) : 0;
 
   return (
-    <div className="relative rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between p-4 min-h-[240px]">
+    <div className="relative rounded-xl bg-surface border border-edge overflow-hidden flex flex-col justify-between p-4 min-h-[250px] shadow-card">
       {/* Top status bar */}
       <div className="flex items-center justify-between gap-2 z-10">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-500/15 text-blue-300 border border-blue-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-accent/10 text-accent border border-accent/25">
             <Sparkles className="w-3 h-3" />
             AI Interviewer
           </span>
         </div>
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${status.badgeClass}`}>
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border ${status.badgeClass}`}>
           <span className={`w-1.5 h-1.5 rounded-full ${
-            isSpeaking ? 'bg-blue-400 animate-pulse' :
-            isListening ? 'bg-emerald-400 animate-pulse' :
-            'bg-slate-400'
+            isSpeaking ? 'bg-accent animate-pulse' :
+            isListening ? 'bg-emerald-500 animate-pulse' :
+            'bg-ink-subtle'
           }`} />
           {status.label}
         </span>
@@ -73,12 +73,12 @@ export default function AIAvatarPanel({
       {/* Center human-like stylized AI avatar */}
       <div className="flex-1 flex flex-col items-center justify-center py-3">
         <div
-          className={`relative rounded-full p-2 transition-all duration-200 ${
+          className={`relative rounded-full p-1.5 transition-all duration-200 ${
             isSpeaking
-              ? 'ring-4 ring-blue-500/45 shadow-lg shadow-blue-500/20'
+              ? 'ring-2 ring-accent/70'
               : isListening
-              ? 'ring-2 ring-emerald-500/35'
-              : 'ring-1 ring-slate-700'
+              ? 'ring-2 ring-emerald-500/50'
+              : 'ring-1 ring-edge'
           }`}
         >
           <svg
@@ -178,14 +178,14 @@ export default function AIAvatarPanel({
             [0.45, 0.9, 0.65, 1, 0.55].map((scale, i) => (
               <span
                 key={i}
-                className="w-1 rounded-full bg-blue-400 transition-all duration-150"
+                className="w-1 rounded-full bg-accent transition-all duration-150"
                 style={{
                   height: `${Math.max(4, Math.round((speechLevel || 0.5) * 14 * scale))}px`
                 }}
               />
             ))
           ) : (
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-ink-muted">
               {isListening ? 'Listening to your response' : 'Simulated AI interviewer'}
             </span>
           )}
@@ -193,10 +193,10 @@ export default function AIAvatarPanel({
       </div>
 
       {/* Bottom nameplate & TTS controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 z-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-edge z-10">
         <div>
-          <p className="text-sm font-semibold text-slate-100 leading-tight">Alex</p>
-          <p className="text-[11px] text-slate-400">AI Technical Interviewer</p>
+          <p className="text-sm font-semibold text-ink leading-tight">Alex</p>
+          <p className="text-[11px] text-ink-muted">AI Technical Interviewer</p>
         </div>
 
         <div className="flex items-center gap-1">
@@ -206,7 +206,7 @@ export default function AIAvatarPanel({
               size="sm"
               variant="outline"
               onClick={onInterrupt}
-              className="h-8 px-2.5 text-xs bg-amber-500/15 border-amber-500/40 text-amber-200 hover:bg-amber-500/25"
+              className="h-8 px-2.5 text-xs bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-200 hover:bg-amber-500/25"
               title="Stop AI and speak"
             >
               <Hand className="w-3.5 h-3.5 mr-1" />
@@ -217,61 +217,61 @@ export default function AIAvatarPanel({
             <>
               <Button
                 type="button"
-                size="sm"
+                size="icon"
                 variant="ghost"
                 onClick={onReplay}
-                className="h-8 w-8 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+                className="h-8 w-8 p-0"
                 title="Replay current question"
               >
-                <Volume2 className="w-4 h-4" />
+                <Volume2 className="w-4 h-4 shrink-0" />
               </Button>
               {voiceState === 'ai_speaking' && (
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={onPause}
-                  className="h-8 w-8 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="h-8 w-8 p-0"
                   title="Pause AI speech"
                 >
-                  <Pause className="w-4 h-4" />
+                  <Pause className="w-4 h-4 shrink-0" />
                 </Button>
               )}
               {voiceState === 'paused' && (
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={onResume}
-                  className="h-8 w-8 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="h-8 w-8 p-0"
                   title="Resume AI speech"
                 >
-                  <Play className="w-4 h-4" />
+                  <Play className="w-4 h-4 shrink-0" />
                 </Button>
               )}
               {(voiceState === 'ai_speaking' || voiceState === 'paused') && (
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={onStop}
-                  className="h-8 w-8 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="h-8 w-8 p-0"
                   title="Stop AI speech"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4 shrink-0" />
                 </Button>
               )}
             </>
           )}
           <Button
             type="button"
-            size="sm"
+            size="icon"
             variant="ghost"
             onClick={onToggleTts}
-            className="h-8 w-8 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-8 w-8 p-0"
             title={ttsEnabled ? 'Mute AI voice' : 'Unmute AI voice'}
           >
-            {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-rose-400" />}
+            {ttsEnabled ? <Volume2 className="w-4 h-4 shrink-0" /> : <VolumeX className="w-4 h-4 shrink-0 text-rose-500" />}
           </Button>
         </div>
       </div>

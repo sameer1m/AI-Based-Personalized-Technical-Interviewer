@@ -1,14 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../../components/Navbar.jsx';
+import axios from 'axios';
+import {
+  RefreshCw,
+  User,
+  Code,
+  Folder,
+  Star,
+  GitBranch,
+  AlertTriangle,
+  Save,
+  Loader2,
+  ArrowRight,
+  CheckCircle2,
+  Layers,
+} from 'lucide-react';
+import AppShell from '../../components/layout/AppShell.jsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { Label } from '../../components/ui/label.jsx';
-import { Check, RefreshCw, User, Code, Folder, Star, GitBranch, AlertTriangle, Save, Loader2, ArrowRight } from 'lucide-react';
-import axios from 'axios';
+import { Textarea } from '../../components/ui/textarea.jsx';
+import { Badge } from '../../components/ui/badge.jsx';
+import { AlertBanner } from '../../components/ui/alert.jsx';
+import { CardSkeleton } from '../../components/ui/skeleton.jsx';
+import { EmptyState } from '../../components/ui/empty-state.jsx';
+import { useToast } from '../../components/ui/toast.jsx';
 
 export default function ProfileBuilder() {
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -19,7 +39,6 @@ export default function ProfileBuilder() {
   const [hasGithub, setHasGithub] = useState(false);
   const [profile, setProfile] = useState(null);
 
-  // Editable fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -60,7 +79,7 @@ export default function ProfileBuilder() {
       if (existingProfile) {
         syncFormState(existingProfile);
       } else if (resume || github) {
-        await handleGenerate();
+        await handleGenerate({ silent: true });
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load candidate profile');
@@ -69,7 +88,7 @@ export default function ProfileBuilder() {
     }
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = async ({ silent = false } = {}) => {
     setGenerating(true);
     setError('');
     setMessage('');
@@ -77,6 +96,9 @@ export default function ProfileBuilder() {
       const response = await axios.post('/api/profile/generate');
       syncFormState(response.data.profile);
       setMessage('Combined candidate profile generated from your resume and GitHub data.');
+      if (!silent) {
+        toast({ title: 'Profile generated', description: 'Combined resume and GitHub insights.', variant: 'success' });
+      }
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to generate profile');
     } finally {
@@ -91,30 +113,31 @@ export default function ProfileBuilder() {
     setMessage('');
 
     try {
-      const splitComma = (txt) => txt.split(',').map(s => s.trim()).filter(Boolean);
-      const splitLines = (txt) => txt.split('\n').map(s => s.trim()).filter(Boolean);
+      const splitComma = (txt) => txt.split(',').map((s) => s.trim()).filter(Boolean);
+      const splitLines = (txt) => txt.split('\n').map((s) => s.trim()).filter(Boolean);
 
       const updatedCombined = {
         ...(profile.combinedData || {}),
         personal: {
           name: name.trim() || null,
           email: email.trim() || null,
-          phone: phone.trim() || null
+          phone: phone.trim() || null,
         },
         skills: splitComma(skillsText),
         languages: splitComma(languagesText),
-        frameworksAndTools: splitComma(frameworksText)
+        frameworksAndTools: splitComma(frameworksText),
       };
 
       const response = await axios.post('/api/profile', {
         combinedData: updatedCombined,
         strengths: splitLines(strengthsText),
         skillGaps: splitLines(skillGapsText),
-        interviewTopics: splitLines(topicsText)
+        interviewTopics: splitLines(topicsText),
       });
 
       syncFormState(response.data.profile);
       setMessage('Candidate profile saved! Your personalized interviews will use this profile.');
+      toast({ title: 'Profile approved & saved', description: 'Ready for interview setup.', variant: 'success' });
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to save profile');
     } finally {
@@ -126,133 +149,197 @@ export default function ProfileBuilder() {
   const experience = profile?.combinedData?.experience || [];
   const githubRepos = profile?.combinedData?.github?.repos || [];
 
+  const parsedLanguages = languagesText.split(',').map((s) => s.trim()).filter(Boolean);
+  const parsedFrameworks = frameworksText.split(',').map((s) => s.trim()).filter(Boolean);
+  const parsedSkills = skillsText.split(',').map((s) => s.trim()).filter(Boolean);
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      <section className="py-12 px-4">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                Candidate Profile
-              </h1>
-              <p className="text-lg text-gray-600">
-                Combined insights from your resume and GitHub repositories
-              </p>
+    <AppShell
+      title="Candidate Profile"
+      subtitle="Unified evidence from your resume and GitHub repositories"
+      maxWidth="max-w-5xl"
+      actions={
+        (hasResume || hasGithub) && (
+          <Button variant="outline" size="sm" onClick={() => handleGenerate()} disabled={generating}>
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${generating ? 'animate-spin' : ''}`} />
+            {generating ? 'Generating...' : 'Regenerate'}
+          </Button>
+        )
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-edge bg-surface p-4 flex items-center justify-between gap-3 shadow-card">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CheckCircle2
+                className={`w-4 h-4 shrink-0 ${hasResume ? 'text-emerald-500' : 'text-amber-500'}`}
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-ink">Resume Source</p>
+                <p className="text-xs text-ink-muted truncate">
+                  {hasResume ? 'Uploaded & extracted' : 'Not uploaded yet'}
+                </p>
+              </div>
             </div>
-            {(hasResume || hasGithub) && (
-              <Button variant="outline" onClick={handleGenerate} disabled={generating}>
-                <RefreshCw className={`w-4 h-4 mr-2 ${generating ? 'animate-spin' : ''}`} />
-                {generating ? 'Generating...' : 'Regenerate from Sources'}
+            <Link to="/resume">
+              <Button size="sm" variant="outline">
+                {hasResume ? 'Review' : 'Upload'}
               </Button>
-            )}
+            </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className={`p-4 rounded-lg border ${hasResume ? 'bg-green-50 border-green-200' : 'bg-yellow-50 border-yellow-200'}`}>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-sm">
-                  Resume: {hasResume ? 'Uploaded & Extracted' : 'Not uploaded yet'}
-                </span>
-                <Link to="/resume" className="text-xs underline text-primary-700">
-                  {hasResume ? 'Review / Update' : 'Upload Resume'}
-                </Link>
+          <div className="rounded-xl border border-edge bg-surface p-4 flex items-center justify-between gap-3 shadow-card">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CheckCircle2
+                className={`w-4 h-4 shrink-0 ${hasGithub ? 'text-emerald-500' : 'text-amber-500'}`}
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-ink">GitHub Source</p>
+                <p className="text-xs text-ink-muted truncate">
+                  {hasGithub
+                    ? `@${profile?.combinedData?.github?.username || 'Connected'}`
+                    : 'Not connected yet'}
+                </p>
               </div>
             </div>
-            <div className={`p-4 rounded-lg border ${hasGithub ? 'bg-green-50 border-green-200' : 'bg-yellow-50 border-yellow-200'}`}>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-sm">
-                  GitHub: {hasGithub ? `@${profile?.combinedData?.github?.username || 'Connected'}` : 'Not connected yet'}
-                </span>
-                <Link to="/github" className="text-xs underline text-primary-700">
-                  {hasGithub ? 'Re-analyze' : 'Connect GitHub'}
-                </Link>
-              </div>
-            </div>
+            <Link to="/github">
+              <Button size="sm" variant="outline">
+                {hasGithub ? 'Re-analyze' : 'Connect'}
+              </Button>
+            </Link>
           </div>
+        </div>
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded text-sm">
-              {error}
-            </div>
-          )}
+        {error && <AlertBanner variant="error">{error}</AlertBanner>}
+        {message && <AlertBanner variant="success">{message}</AlertBanner>}
 
-          {message && (
-            <div className="bg-green-50 border border-green-200 text-green-700 p-3 rounded text-sm flex items-center">
-              <Check className="w-4 h-4 mr-2 shrink-0" />
-              {message}
-            </div>
-          )}
-
-          {loading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
-            </div>
-          ) : !hasResume && !hasGithub ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>No Source Data Available</CardTitle>
-                <CardDescription>
-                  Upload your resume and/or connect your GitHub profile first to generate a personalized candidate profile.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex gap-3">
-                <Link to="/resume"><Button>Upload Resume</Button></Link>
-                <Link to="/github"><Button variant="outline">Connect GitHub</Button></Link>
-              </CardContent>
-            </Card>
-          ) : profile && (
+        {loading ? (
+          <CardSkeleton lines={6} />
+        ) : !hasResume && !hasGithub ? (
+          <EmptyState
+            icon={User}
+            title="No Source Data Available"
+            description="Upload your resume and/or connect your GitHub profile first to generate a personalized candidate profile."
+            action={
+              <div className="flex flex-wrap gap-2.5 justify-center">
+                <Link to="/resume">
+                  <Button size="sm">Upload Resume</Button>
+                </Link>
+                <Link to="/github">
+                  <Button size="sm" variant="outline">Connect GitHub</Button>
+                </Link>
+              </div>
+            }
+          />
+        ) : (
+          profile && (
             <>
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <User className="w-5 h-5" /> Personal & Technical Context
+                    <Layers className="w-4 h-4 text-accent" /> Skill Map Summary
                   </CardTitle>
-                  <CardDescription>Review and edit your combined profile before starting an interview</CardDescription>
+                  <CardDescription>
+                    Grouped overview used to enforce strict skill-grounded interview questions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="rounded-lg border border-edge bg-surface-inset p-3.5 space-y-2">
+                      <p className="text-xs font-medium text-ink">Programming Languages</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {parsedLanguages.length > 0 ? (
+                          parsedLanguages.map((l) => (
+                            <Badge key={l} variant="primary">{l}</Badge>
+                          ))
+                        ) : (
+                          <span className="text-xs text-ink-subtle">None listed</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-edge bg-surface-inset p-3.5 space-y-2">
+                      <p className="text-xs font-medium text-ink">Frameworks &amp; Tools</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {parsedFrameworks.length > 0 ? (
+                          parsedFrameworks.map((f) => (
+                            <Badge key={f} variant="indigo">{f}</Badge>
+                          ))
+                        ) : (
+                          <span className="text-xs text-ink-subtle">None listed</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-edge bg-surface-inset p-3.5 space-y-2">
+                      <p className="text-xs font-medium text-ink">Core Skills &amp; Domains</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {parsedSkills.length > 0 ? (
+                          parsedSkills.slice(0, 12).map((s) => (
+                            <Badge key={s} variant="default">{s}</Badge>
+                          ))
+                        ) : (
+                          <span className="text-xs text-ink-subtle">None listed</span>
+                        )}
+                        {parsedSkills.length > 12 && (
+                          <Badge variant="default">+{parsedSkills.length - 12} more</Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-accent" /> Personal &amp; Technical Context
+                  </CardTitle>
+                  <CardDescription>
+                    Edit fields directly before launching your interview session
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid md:grid-cols-3 gap-4">
-                    <div>
+                    <div className="space-y-1.5">
                       <Label htmlFor="prof-name">Name</Label>
-                      <Input id="prof-name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
+                      <Input id="prof-name" value={name} onChange={(e) => setName(e.target.value)} />
                     </div>
-                    <div>
+                    <div className="space-y-1.5">
                       <Label htmlFor="prof-email">Email</Label>
-                      <Input id="prof-email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1" />
+                      <Input id="prof-email" value={email} onChange={(e) => setEmail(e.target.value)} />
                     </div>
-                    <div>
+                    <div className="space-y-1.5">
                       <Label htmlFor="prof-phone">Phone</Label>
-                      <Input id="prof-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1" />
+                      <Input id="prof-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
                     </div>
                   </div>
 
-                  <div>
+                  <div className="space-y-1.5">
                     <Label htmlFor="prof-skills">Combined Technical Skills (comma-separated)</Label>
-                    <textarea
+                    <Textarea
                       id="prof-skills"
                       value={skillsText}
                       onChange={(e) => setSkillsText(e.target.value)}
-                      className="mt-1 w-full h-20 px-3 py-2 border rounded-md text-sm"
+                      className="h-20"
                     />
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
-                    <div>
+                    <div className="space-y-1.5">
                       <Label htmlFor="prof-langs">Programming Languages (comma-separated)</Label>
                       <Input
                         id="prof-langs"
                         value={languagesText}
                         onChange={(e) => setLanguagesText(e.target.value)}
-                        className="mt-1"
                       />
                     </div>
-                    <div>
-                      <Label htmlFor="prof-frameworks">Frameworks & Tools (comma-separated)</Label>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="prof-frameworks">Frameworks &amp; Tools (comma-separated)</Label>
                       <Input
                         id="prof-frameworks"
                         value={frameworksText}
                         onChange={(e) => setFrameworksText(e.target.value)}
-                        className="mt-1"
                       />
                     </div>
                   </div>
@@ -262,29 +349,52 @@ export default function ProfileBuilder() {
               <div className="grid md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Folder className="w-5 h-5" /> Resume Projects & Experience
+                    <CardTitle className="flex items-center gap-2">
+                      <Folder className="w-4 h-4 text-accent" /> Resume Projects &amp; Experience
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
                     {projects.length === 0 && experience.length === 0 ? (
-                      <p className="text-gray-500">No resume projects or experience extracted.</p>
+                      <p className="text-xs text-ink-subtle">
+                        No resume projects or experience extracted.
+                      </p>
                     ) : (
                       <>
                         {projects.map((p, idx) => (
-                          <div key={`p-${idx}`} className="border rounded p-2.5">
-                            <p className="font-medium text-gray-900">{p.name}</p>
-                            {p.description && <p className="text-gray-600 text-xs mt-1">{p.description}</p>}
+                          <div
+                            key={`p-${idx}`}
+                            className="rounded-lg border border-edge bg-surface-inset p-3"
+                          >
+                            <p className="font-medium text-ink">{p.name}</p>
+                            {p.description && (
+                              <p className="text-ink-muted text-xs mt-1 leading-relaxed">
+                                {p.description}
+                              </p>
+                            )}
                             {p.technologies?.length > 0 && (
-                              <p className="text-xs text-primary-700 mt-1">{p.technologies.join(', ')}</p>
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {p.technologies.map((t) => (
+                                  <Badge key={t} variant="primary">{t}</Badge>
+                                ))}
+                              </div>
                             )}
                           </div>
                         ))}
                         {experience.map((e, idx) => (
-                          <div key={`e-${idx}`} className="border rounded p-2.5 bg-gray-50">
-                            <p className="font-medium text-gray-900">{e.title}{e.company ? ` @ ${e.company}` : ''}</p>
-                            {e.duration && <p className="text-xs text-gray-500">{e.duration}</p>}
-                            {e.description && <p className="text-gray-600 text-xs mt-1">{e.description}</p>}
+                          <div
+                            key={`e-${idx}`}
+                            className="rounded-lg border border-edge bg-surface-inset p-3"
+                          >
+                            <p className="font-medium text-ink">
+                              {e.title}
+                              {e.company ? ` @ ${e.company}` : ''}
+                            </p>
+                            {e.duration && <p className="text-xs text-ink-subtle mt-0.5">{e.duration}</p>}
+                            {e.description && (
+                              <p className="text-ink-muted text-xs mt-1 leading-relaxed">
+                                {e.description}
+                              </p>
+                            )}
                           </div>
                         ))}
                       </>
@@ -294,25 +404,36 @@ export default function ProfileBuilder() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <GitBranch className="w-5 h-5" /> GitHub Repositories ({githubRepos.length})
+                    <CardTitle className="flex items-center gap-2">
+                      <GitBranch className="w-4 h-4 text-accent-secondary" /> GitHub Repositories ({githubRepos.length})
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
                     {githubRepos.length === 0 ? (
-                      <p className="text-gray-500">No GitHub repositories analyzed.</p>
+                      <p className="text-xs text-ink-subtle">No GitHub repositories analyzed.</p>
                     ) : (
                       githubRepos.map((repo, idx) => (
-                        <div key={`g-${idx}`} className="border rounded p-2.5">
-                          <div className="flex justify-between items-center">
-                            <span className="font-medium text-gray-900">{repo.name}</span>
-                            <span className="text-xs text-gray-500">
-                              {(repo.languages?.length ? repo.languages.slice(0, 2).join(', ') : repo.language) || 'Code'}
-                            </span>
+                        <div
+                          key={`g-${idx}`}
+                          className="rounded-lg border border-edge bg-surface-inset p-3"
+                        >
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="font-medium text-ink truncate">{repo.name}</span>
+                            <Badge variant="default">
+                              {(repo.languages?.length
+                                ? repo.languages.slice(0, 2).join(', ')
+                                : repo.language) || 'Code'}
+                            </Badge>
                           </div>
-                          {repo.description && <p className="text-xs text-gray-600 mt-1">{repo.description}</p>}
+                          {repo.description && (
+                            <p className="text-xs text-ink-muted mt-1 leading-relaxed">
+                              {repo.description}
+                            </p>
+                          )}
                           {repo.dependencies?.length > 0 && (
-                            <p className="text-xs text-blue-700 mt-1">Packages: {repo.dependencies.slice(0, 6).join(', ')}</p>
+                            <p className="text-[11px] font-mono text-accent mt-1.5">
+                              Packages: {repo.dependencies.slice(0, 6).join(', ')}
+                            </p>
                           )}
                         </div>
                       ))
@@ -324,48 +445,54 @@ export default function ProfileBuilder() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Star className="w-5 h-5" /> Strengths, Skill Gaps & Interview Topics
+                    <Star className="w-4 h-4 text-amber-500" /> Strengths, Skill Gaps &amp; Interview Topics
                   </CardTitle>
-                  <CardDescription>One item per line. Edit to tailor your upcoming interview focus.</CardDescription>
+                  <CardDescription>
+                    One item per line. Edit to tailor your upcoming interview focus.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div>
+                  <div className="space-y-1.5">
                     <Label htmlFor="prof-strengths">Identified Strengths</Label>
-                    <textarea
+                    <Textarea
                       id="prof-strengths"
                       value={strengthsText}
                       onChange={(e) => setStrengthsText(e.target.value)}
-                      className="mt-1 w-full h-24 px-3 py-2 border rounded-md text-sm"
+                      className="h-24"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="prof-gaps" className="flex items-center gap-1">
-                      <AlertTriangle className="w-4 h-4 text-amber-600" /> Potential Skill Gaps
+                  <div className="space-y-1.5">
+                    <Label htmlFor="prof-gaps" className="inline-flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Potential Skill Gaps
                     </Label>
-                    <textarea
+                    <Textarea
                       id="prof-gaps"
                       value={skillGapsText}
                       onChange={(e) => setSkillGapsText(e.target.value)}
-                      className="mt-1 w-full h-24 px-3 py-2 border rounded-md text-sm"
+                      className="h-24"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="prof-topics" className="flex items-center gap-1">
-                      <Code className="w-4 h-4 text-primary-600" /> Interview Topics
+                  <div className="space-y-1.5">
+                    <Label htmlFor="prof-topics" className="inline-flex items-center gap-1.5">
+                      <Code className="w-3.5 h-3.5 text-accent" /> Interview Topics
                     </Label>
-                    <textarea
+                    <Textarea
                       id="prof-topics"
                       value={topicsText}
                       onChange={(e) => setTopicsText(e.target.value)}
-                      className="mt-1 w-full h-28 px-3 py-2 border rounded-md text-sm"
+                      className="h-28"
                     />
                   </div>
                 </CardContent>
               </Card>
 
-              <div className="flex flex-wrap gap-3 justify-between">
+              <div className="flex flex-wrap gap-3 justify-between pt-1">
                 <Button onClick={handleSave} disabled={saving}>
-                  <Save className="w-4 h-4 mr-2" />
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4 mr-2" />
+                  )}
                   {saving ? 'Saving...' : 'Save & Approve Profile'}
                 </Button>
                 <Link to="/interview/setup">
@@ -376,9 +503,9 @@ export default function ProfileBuilder() {
                 </Link>
               </div>
             </>
-          )}
-        </div>
-      </section>
-    </div>
+          )
+        )}
+      </div>
+    </AppShell>
   );
 }

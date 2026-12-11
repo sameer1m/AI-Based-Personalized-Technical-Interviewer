@@ -7,8 +7,9 @@ export default function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-2 border-primary border-t-transparent"></div>
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-3">
+        <div className="animate-spin rounded-full h-9 w-9 border-2 border-accent border-t-transparent" />
+        <p className="text-xs text-ink-muted">Verifying session...</p>
       </div>
     );
   }

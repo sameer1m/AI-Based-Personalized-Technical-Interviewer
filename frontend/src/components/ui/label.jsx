@@ -5,7 +5,7 @@ export function Label({ className, ...props }) {
   return (
     <label
       className={cn(
-        'text-sm font-medium text-gray-700 dark:text-gray-200 leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
+        'text-xs font-medium tracking-wide text-ink-muted leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
         className
       )}
       {...props}

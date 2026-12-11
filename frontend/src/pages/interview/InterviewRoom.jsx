@@ -12,6 +12,7 @@ import {
 import AIAvatarPanel from '../../components/interview/AIAvatarPanel';
 import CandidateCameraPanel from '../../components/interview/CandidateCameraPanel';
 import QuestionPanel from '../../components/interview/QuestionPanel';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 function getQuestionText(q) {
   if (!q) return '';
@@ -472,8 +473,9 @@ export default function InterviewRoom() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      <div className="min-h-screen bg-canvas text-ink flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 animate-spin text-accent" />
+        <p className="text-xs text-ink-muted">Initializing interview room...</p>
       </div>
     );
   }
@@ -481,45 +483,50 @@ export default function InterviewRoom() {
   const candidateDisplayName = user?.name || user?.email || 'Candidate';
 
   return (
-    <div ref={roomRef} className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div ref={roomRef} className="min-h-screen bg-canvas text-ink flex flex-col">
       {/* Top Video-Conferencing Header Bar */}
-      <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-edge bg-sidebar/95 backdrop-blur px-4 sm:px-6 py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               to="/dashboard"
               onClick={() => stopVoiceSession()}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink px-2.5 py-1.5 rounded-lg border border-edge bg-surface hover:bg-surface-elevated transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Dashboard
             </Link>
             <div>
-              <h1 className="text-sm sm:text-base font-semibold text-white leading-tight">
-                {interview?.type || 'TECHNICAL'} Mock Interview
-              </h1>
-              <p className="text-[11px] text-slate-400">
-                Personalized Video Interview Room
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <h1 className="text-sm sm:text-base font-semibold tracking-tight text-ink leading-tight">
+                  {interview?.type || 'TECHNICAL'} Mock Interview
+                </h1>
+              </div>
+              <p className="text-[11px] text-ink-muted mt-0.5">
+                Live personalized session • {currentDifficulty} • {mode === 'voice' ? 'Voice + Video' : 'Text Mode'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs text-slate-200 font-mono">
-              <Clock className="w-3.5 h-3.5 text-blue-400" />
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-edge text-xs text-ink font-mono tabular-nums">
+              <Clock className="w-3.5 h-3.5 text-accent" />
               <span>{formatElapsed(elapsedSec)} / {interview?.duration || 30}:00</span>
             </div>
+
+            <ThemeSwitcher />
 
             <Button
               type="button"
               size="sm"
               variant="outline"
               onClick={handleToggleFullscreen}
-              className="h-8 px-2.5 bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700"
+              className="h-8 px-2.5"
               title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
             >
-              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 sm:mr-1" /> : <Maximize2 className="w-3.5 h-3.5 sm:mr-1" />}
-              <span className="hidden sm:inline">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 sm:mr-1.5" /> : <Maximize2 className="w-3.5 h-3.5 sm:mr-1.5" />}
+              <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
             </Button>
           </div>
         </div>
@@ -527,14 +534,14 @@ export default function InterviewRoom() {
 
       {/* Alerts */}
       {(error || voiceNotice) && (
-        <div className="max-w-7xl w-full mx-auto px-4 pt-3 space-y-2">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3 space-y-2">
           {error && (
-            <div className="bg-rose-950/70 border border-rose-700/60 text-rose-200 px-3 py-2 rounded-lg text-xs">
+            <div className="bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-200 px-3.5 py-2.5 rounded-lg text-xs">
               {error}
             </div>
           )}
           {voiceNotice && (
-            <div className="bg-amber-950/70 border border-amber-700/60 text-amber-200 px-3 py-2 rounded-lg text-xs">
+            <div className="bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 px-3.5 py-2.5 rounded-lg text-xs">
               {voiceNotice}
             </div>
           )}
@@ -542,7 +549,7 @@ export default function InterviewRoom() {
       )}
 
       {/* Three-Panel Responsive Video Interview Grid */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Video Feeds Column: AI Interviewer + Candidate Camera */}
         <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
           {/* Panel 1: AI Interviewer Avatar */}
